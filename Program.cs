@@ -1,8 +1,19 @@
+using MenuBarHider.Native;
+
 if (!OperatingSystem.IsMacOS())
 {
     Console.Error.WriteLine("MenuBarHider работает только на macOS.");
     return 1;
 }
 
-Console.WriteLine("MenuBarHider");
+ObjC.LoadAppKit();
+
+// Пул на время настройки; дальше пулы создаёт сам цикл событий NSApplication.
+ObjC.Send(ObjC.Send(ObjC.Cls("NSAutoreleasePool"), ObjC.Sel("alloc")), ObjC.Sel("init"));
+
+var app = ObjC.NSApp;
+// NSApplicationActivationPolicyAccessory: без иконки в Dock и без своего меню приложения.
+ObjC.SendNInt(app, ObjC.Sel("setActivationPolicy:"), 1);
+
+ObjC.Send(app, ObjC.Sel("run"));
 return 0;
