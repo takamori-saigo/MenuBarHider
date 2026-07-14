@@ -1,3 +1,4 @@
+using MenuBarHider;
 using MenuBarHider.Native;
 
 if (!OperatingSystem.IsMacOS())
@@ -15,5 +16,9 @@ var app = ObjC.NSApp;
 // NSApplicationActivationPolicyAccessory: без иконки в Dock и без своего меню приложения.
 ObjC.SendNInt(app, ObjC.Sel("setActivationPolicy:"), 1);
 
+var controller = new StatusBarController();
+controller.Start();
+
 ObjC.Send(app, ObjC.Sel("run"));
+GC.KeepAlive(controller);
 return 0;

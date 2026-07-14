@@ -21,10 +21,14 @@ internal static class ObjC
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr Send(IntPtr recv, IntPtr sel, IntPtr a, IntPtr b, IntPtr c);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] static extern IntPtr SendUtf8(IntPtr recv, IntPtr sel, [MarshalAs(UnmanagedType.LPUTF8Str)] string s);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNInt(IntPtr recv, IntPtr sel, nint a);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr SendDouble(IntPtr recv, IntPtr sel, double a);
 
     public static IntPtr Sel(string name) => sel_registerName(name);
     public static IntPtr Cls(string name) => objc_getClass(name);
     public static IntPtr Str(string s) => SendUtf8(Cls("NSString"), Sel("stringWithUTF8String:"), s);
+
+    public static IntPtr Retain(IntPtr obj) => Send(obj, Sel("retain"));
+    public static void Release(IntPtr obj) => Send(obj, Sel("release"));
 
     /// <summary>В консольном приложении AppKit сам не загружен — без этого objc_getClass("NSApplication") вернёт 0.</summary>
     public static void LoadAppKit() => NativeLibrary.Load(AppKit);
