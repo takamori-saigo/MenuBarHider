@@ -9,6 +9,7 @@
     <RootNamespace>MenuBarHider</RootNamespace>
     <AssemblyName>MenuBarHider</AssemblyName>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
 </Project>

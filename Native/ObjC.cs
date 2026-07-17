@@ -13,6 +13,11 @@ internal static class ObjC
 
     [DllImport(Lib)] public static extern IntPtr objc_getClass(string name);
     [DllImport(Lib)] public static extern IntPtr sel_registerName(string name);
+    [DllImport(Lib)] public static extern IntPtr objc_allocateClassPair(IntPtr superclass, string name, nint extraBytes);
+    [DllImport(Lib)] public static extern void objc_registerClassPair(IntPtr cls);
+    [DllImport(Lib)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool class_addMethod(IntPtr cls, IntPtr sel, IntPtr imp, string types);
 
     // objc_msgSend приходится объявлять отдельно под каждую сигнатуру вызова.
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr Send(IntPtr recv, IntPtr sel);
@@ -22,6 +27,7 @@ internal static class ObjC
     [DllImport(Lib, EntryPoint = "objc_msgSend")] static extern IntPtr SendUtf8(IntPtr recv, IntPtr sel, [MarshalAs(UnmanagedType.LPUTF8Str)] string s);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNInt(IntPtr recv, IntPtr sel, nint a);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr SendDouble(IntPtr recv, IntPtr sel, double a);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNUInt(IntPtr recv, IntPtr sel, nuint a);
 
     public static IntPtr Sel(string name) => sel_registerName(name);
     public static IntPtr Cls(string name) => objc_getClass(name);
