@@ -28,7 +28,9 @@ internal sealed class StatusBarController
         // Новые элементы macOS ставит левее уже существующих, поэтому точку
         // создаём первой — разделитель окажется слева от неё.
         _toggle = Retain(SendDouble(bar, Sel("statusItemWithLength:"), VariableLength));
+        Send(_toggle, Sel("setAutosaveName:"), Str("MenuBarHider.Toggle"));
         _separator = Retain(SendDouble(bar, Sel("statusItemWithLength:"), VariableLength));
+        Send(_separator, Sel("setAutosaveName:"), Str("MenuBarHider.Separator"));
 
         var button = Button(_toggle);
         Send(button, Sel("setTarget:"), ActionTarget.Instance);
