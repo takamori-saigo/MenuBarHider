@@ -49,6 +49,14 @@ internal sealed class StatusBarController
 
     void SetCollapsed(bool collapse)
     {
+        // Если разделитель стоит правее точки, то, растянувшись, он утащит
+        // за край экрана и саму точку — вернуть иконки будет уже нечем.
+        if (collapse && !SeparatorIsLeftOfToggle())
+        {
+            NSBeep();
+            return;
+        }
+
         _collapsed = collapse;
         SendDouble(_separator, Sel("setLength:"), collapse ? CollapsedLength : VariableLength);
         Send(Button(_separator), Sel("setTitle:"), Str(collapse ? "" : "│"));
@@ -59,6 +67,16 @@ internal sealed class StatusBarController
     {
         var button = Button(_toggle);
         Send(button, Sel("setTitle:"), Str(_collapsed ? "○" : "●"));
+    }
+
+    bool SeparatorIsLeftOfToggle()
+    {
+        var separatorWindow = Send(Button(_separator), Sel("window"));
+        var toggleWindow = Send(Button(_toggle), Sel("window"));
+        if (separatorWindow == IntPtr.Zero || toggleWindow == IntPtr.Zero)
+            return false; // элемент не отображается (например, не влез из-за «чёлки»)
+
+        return Frame(separatorWindow).X < Frame(toggleWindow).X;
     }
 
     static IntPtr Button(IntPtr statusItem) => Send(statusItem, Sel("button"));

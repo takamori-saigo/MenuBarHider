@@ -29,6 +29,14 @@ internal static class ObjC
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr SendDouble(IntPtr recv, IntPtr sel, double a);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNUInt(IntPtr recv, IntPtr sel, nuint a);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CGRect { public double X, Y, Width, Height; }
+
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] static extern CGRect GetRect(IntPtr recv, IntPtr sel);
+    [DllImport(Lib, EntryPoint = "objc_msgSend_stret")] static extern void GetRectStret(out CGRect ret, IntPtr recv, IntPtr sel);
+
+    [DllImport(AppKit)] public static extern void NSBeep();
+
     public static IntPtr Sel(string name) => sel_registerName(name);
     public static IntPtr Cls(string name) => objc_getClass(name);
     public static IntPtr Str(string s) => SendUtf8(Cls("NSString"), Sel("stringWithUTF8String:"), s);
@@ -40,4 +48,15 @@ internal static class ObjC
     public static void LoadAppKit() => NativeLibrary.Load(AppKit);
 
     public static IntPtr NSApp => Send(Cls("NSApplication"), Sel("sharedApplication"));
+
+    /// <summary>[obj frame]. На Intel структура из 4 double возвращается через objc_msgSend_stret.</summary>
+    public static CGRect Frame(IntPtr obj)
+    {
+        if (RuntimeInformation.ProcessArchitecture == Architecture.X64)
+        {
+            GetRectStret(out var rect, obj, Sel("frame"));
+            return rect;
+        }
+        return GetRect(obj, Sel("frame"));
+    }
 }
