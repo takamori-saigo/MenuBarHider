@@ -28,6 +28,7 @@ internal static class ObjC
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNInt(IntPtr recv, IntPtr sel, nint a);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr SendDouble(IntPtr recv, IntPtr sel, double a);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNUInt(IntPtr recv, IntPtr sel, nuint a);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern nuint GetNUInt(IntPtr recv, IntPtr sel);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct CGRect { public double X, Y, Width, Height; }

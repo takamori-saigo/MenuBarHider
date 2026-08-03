@@ -16,10 +16,14 @@ internal sealed class StatusBarController
     const double CollapsedLength = 10_000;
 
     const nuint LeftMouseUpMask = 1 << 2;  // NSEventMaskLeftMouseUp
+    const nuint RightMouseUpMask = 1 << 4; // NSEventMaskRightMouseUp
+    const nuint RightMouseUpType = 4;      // NSEventTypeRightMouseUp
+    const nuint ControlKeyFlag = 1 << 18;  // NSEventModifierFlagControl
 
     IntPtr _toggle;
     IntPtr _separator;
     bool _collapsed;
+    IntPtr _toggleFromMenuSel;
 
     public void Start()
     {
@@ -35,13 +39,23 @@ internal sealed class StatusBarController
         var button = Button(_toggle);
         Send(button, Sel("setTarget:"), ActionTarget.Instance);
         Send(button, Sel("setAction:"), ActionTarget.Register("toggleClicked:", _ => OnToggleClicked()));
-        SendNUInt(button, Sel("sendActionOn:"), LeftMouseUpMask);
+        SendNUInt(button, Sel("sendActionOn:"), LeftMouseUpMask | RightMouseUpMask);
+
+        _toggleFromMenuSel = ActionTarget.Register("toggleFromMenu:", _ => Toggle());
 
         SetCollapsed(false);
     }
 
     void OnToggleClicked()
     {
+        // Правый клик (или Ctrl + клик) — меню, левый — свернуть/развернуть.
+        var ev = Send(NSApp, Sel("currentEvent"));
+        if (GetNUInt(ev, Sel("type")) == RightMouseUpType || (GetNUInt(ev, Sel("modifierFlags")) & ControlKeyFlag) != 0)
+        {
+            ShowMenu();
+            return;
+        }
+
         Toggle();
     }
 
@@ -77,6 +91,38 @@ internal sealed class StatusBarController
             return false; // элемент не отображается (например, не влез из-за «чёлки»)
 
         return Frame(separatorWindow).X < Frame(toggleWindow).X;
+    }
+
+    void ShowMenu()
+    {
+        var menu = Send(Send(Cls("NSMenu"), Sel("alloc")), Sel("initWithTitle:"), Str(""));
+
+        AddItem(menu, _collapsed ? "Показать иконки" : "Скрыть иконки", _toggleFromMenuSel);
+
+        Send(menu, Sel("addItem:"), Send(Cls("NSMenuItem"), Sel("separatorItem")));
+        AddItem(menu, "Выход", Sel("terminate:"), "q", target: NSApp);
+
+        // Меню нужно только по правому клику, поэтому подставляем его лишь на время
+        // performClick — иначе и левый клик открывал бы меню вместо сворачивания.
+        Send(_toggle, Sel("setMenu:"), menu);
+        Send(Button(_toggle), Sel("performClick:"), IntPtr.Zero);
+        Send(_toggle, Sel("setMenu:"), IntPtr.Zero);
+        Release(menu);
+    }
+
+    static IntPtr AddItem(IntPtr menu, string title, IntPtr action, string key = "", nint tag = 0, bool on = false, IntPtr target = default)
+    {
+        var item = Send(Send(Cls("NSMenuItem"), Sel("alloc")), Sel("initWithTitle:action:keyEquivalent:"), Str(title), action, Str(key));
+        if (action != IntPtr.Zero)
+            Send(item, Sel("setTarget:"), target != IntPtr.Zero ? target : ActionTarget.Instance);
+        if (tag != 0)
+            SendNInt(item, Sel("setTag:"), tag);
+        if (on)
+            SendNInt(item, Sel("setState:"), 1); // NSControlStateValueOn — галочка
+
+        Send(menu, Sel("addItem:"), item);
+        Release(item); // меню держит свою ссылку
+        return item;
     }
 
     static IntPtr Button(IntPtr statusItem) => Send(statusItem, Sel("button"));
