@@ -20,6 +20,7 @@ internal sealed class StatusBarController
     const nuint RightMouseUpType = 4;      // NSEventTypeRightMouseUp
     const nuint ControlKeyFlag = 1 << 18;  // NSEventModifierFlagControl
 
+    readonly Settings _settings = new();
     IntPtr _toggle;
     IntPtr _separator;
     bool _collapsed;
@@ -43,7 +44,13 @@ internal sealed class StatusBarController
 
         _toggleFromMenuSel = ActionTarget.Register("toggleFromMenu:", _ => Toggle());
 
+        var wasCollapsed = _settings.Collapsed;
         SetCollapsed(false);
+
+        // Сразу после запуска элементы ещё не разложены по строке меню и проверка
+        // их позиций ненадёжна — поэтому сворачиваем с небольшой задержкой.
+        if (wasCollapsed)
+            ScheduleOnce(0.5, ActionTarget.Register("restoreCollapsed:", _ => SetCollapsed(true)));
     }
 
     void OnToggleClicked()
@@ -75,6 +82,7 @@ internal sealed class StatusBarController
         SendDouble(_separator, Sel("setLength:"), collapse ? CollapsedLength : VariableLength);
         Send(Button(_separator), Sel("setTitle:"), Str(collapse ? "" : "│"));
         UpdateToggleIcon();
+        _settings.Collapsed = collapse;
     }
 
     void UpdateToggleIcon()
@@ -92,6 +100,10 @@ internal sealed class StatusBarController
 
         return Frame(separatorWindow).X < Frame(toggleWindow).X;
     }
+
+    static void ScheduleOnce(double seconds, IntPtr selector) =>
+        SendTimer(Cls("NSTimer"), Sel("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),
+                  seconds, ActionTarget.Instance, selector, IntPtr.Zero, false);
 
     void ShowMenu()
     {
