@@ -29,6 +29,7 @@ internal static class ObjC
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr SendDouble(IntPtr recv, IntPtr sel, double a);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNUInt(IntPtr recv, IntPtr sel, nuint a);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern nuint GetNUInt(IntPtr recv, IntPtr sel);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern nint GetNInt(IntPtr recv, IntPtr sel);
     [DllImport(Lib, EntryPoint = "objc_msgSend")]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool GetBool(IntPtr recv, IntPtr sel, IntPtr a);
@@ -36,6 +37,8 @@ internal static class ObjC
     [DllImport(Lib, EntryPoint = "objc_msgSend")]
     public static extern IntPtr SendTimer(IntPtr recv, IntPtr sel, double interval, IntPtr target, IntPtr selector, IntPtr userInfo,
                                           [MarshalAs(UnmanagedType.I1)] bool repeats);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern nint GetNInt(IntPtr recv, IntPtr sel, IntPtr a);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNInt(IntPtr recv, IntPtr sel, nint a, IntPtr b);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct CGRect { public double X, Y, Width, Height; }

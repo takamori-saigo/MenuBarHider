@@ -20,11 +20,21 @@ internal sealed class StatusBarController
     const nuint RightMouseUpType = 4;      // NSEventTypeRightMouseUp
     const nuint ControlKeyFlag = 1 << 18;  // NSEventModifierFlagControl
 
+    static readonly (string Title, int Seconds)[] AutoCollapseOptions =
+    [
+        ("Выключено", 0),
+        ("Через 10 секунд", 10),
+        ("Через 30 секунд", 30),
+        ("Через минуту", 60),
+    ];
+
     readonly Settings _settings = new();
     IntPtr _toggle;
     IntPtr _separator;
     bool _collapsed;
     IntPtr _toggleFromMenuSel;
+    IntPtr _setAutoCollapseSel, _autoCollapseFiredSel;
+    IntPtr _autoCollapseTimer;
 
     public void Start()
     {
@@ -43,6 +53,12 @@ internal sealed class StatusBarController
         SendNUInt(button, Sel("sendActionOn:"), LeftMouseUpMask | RightMouseUpMask);
 
         _toggleFromMenuSel = ActionTarget.Register("toggleFromMenu:", _ => Toggle());
+        _setAutoCollapseSel = ActionTarget.Register("setAutoCollapse:", sender =>
+        {
+            _settings.AutoCollapseSeconds = (int)GetNInt(sender, Sel("tag"));
+            if (!_collapsed) RestartAutoCollapse();
+        });
+        _autoCollapseFiredSel = ActionTarget.Register("autoCollapseFired:", _ => SetCollapsed(true));
 
         var wasCollapsed = _settings.Collapsed;
         SetCollapsed(false);
@@ -70,6 +86,8 @@ internal sealed class StatusBarController
 
     void SetCollapsed(bool collapse)
     {
+        CancelAutoCollapse();
+
         // Если разделитель стоит правее точки, то, растянувшись, он утащит
         // за край экрана и саму точку — вернуть иконки будет уже нечем.
         if (collapse && !SeparatorIsLeftOfToggle())
@@ -83,6 +101,8 @@ internal sealed class StatusBarController
         Send(Button(_separator), Sel("setTitle:"), Str(collapse ? "" : "│"));
         UpdateToggleIcon();
         _settings.Collapsed = collapse;
+
+        if (!collapse) RestartAutoCollapse();
     }
 
     void UpdateToggleIcon()
@@ -105,11 +125,37 @@ internal sealed class StatusBarController
         SendTimer(Cls("NSTimer"), Sel("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),
                   seconds, ActionTarget.Instance, selector, IntPtr.Zero, false);
 
+    void RestartAutoCollapse()
+    {
+        CancelAutoCollapse();
+        if (_settings.AutoCollapseSeconds <= 0) return;
+
+        // Держим свою ссылку на таймер (retain), чтобы invalidate был безопасен и после срабатывания.
+        _autoCollapseTimer = Retain(SendTimer(Cls("NSTimer"), Sel("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),
+                                              _settings.AutoCollapseSeconds, ActionTarget.Instance, _autoCollapseFiredSel, IntPtr.Zero, false));
+    }
+
+    void CancelAutoCollapse()
+    {
+        if (_autoCollapseTimer == IntPtr.Zero) return;
+
+        Send(_autoCollapseTimer, Sel("invalidate"));
+        Release(_autoCollapseTimer);
+        _autoCollapseTimer = IntPtr.Zero;
+    }
+
     void ShowMenu()
     {
         var menu = Send(Send(Cls("NSMenu"), Sel("alloc")), Sel("initWithTitle:"), Str(""));
 
         AddItem(menu, _collapsed ? "Показать иконки" : "Скрыть иконки", _toggleFromMenuSel);
+
+        var autoMenu = Send(Send(Cls("NSMenu"), Sel("alloc")), Sel("initWithTitle:"), Str(""));
+        foreach (var (title, seconds) in AutoCollapseOptions)
+            AddItem(autoMenu, title, _setAutoCollapseSel, tag: seconds, on: _settings.AutoCollapseSeconds == seconds);
+        var autoItem = AddItem(menu, "Автоскрытие", IntPtr.Zero);
+        Send(menu, Sel("setSubmenu:forItem:"), autoMenu, autoItem);
+        Release(autoMenu);
 
         Send(menu, Sel("addItem:"), Send(Cls("NSMenuItem"), Sel("separatorItem")));
         AddItem(menu, "Выход", Sel("terminate:"), "q", target: NSApp);

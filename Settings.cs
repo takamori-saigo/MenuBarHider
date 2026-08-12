@@ -13,4 +13,11 @@ internal sealed class Settings
         get => GetBool(_defaults, Sel("boolForKey:"), Str("Collapsed"));
         set => SendBool(_defaults, Sel("setBool:forKey:"), value, Str("Collapsed"));
     }
+
+    /// <summary>Через сколько секунд снова прятать иконки; 0 — не прятать.</summary>
+    public int AutoCollapseSeconds
+    {
+        get => (int)GetNInt(_defaults, Sel("integerForKey:"), Str("AutoCollapseSeconds"));
+        set => SendNInt(_defaults, Sel("setInteger:forKey:"), value, Str("AutoCollapseSeconds"));
+    }
 }
