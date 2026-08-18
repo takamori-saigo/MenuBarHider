@@ -27,7 +27,9 @@ internal static class ObjC
     [DllImport(Lib, EntryPoint = "objc_msgSend")] static extern IntPtr SendUtf8(IntPtr recv, IntPtr sel, [MarshalAs(UnmanagedType.LPUTF8Str)] string s);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNInt(IntPtr recv, IntPtr sel, nint a);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr SendDouble(IntPtr recv, IntPtr sel, double a);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr SendDouble(IntPtr recv, IntPtr sel, double a, double b);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNUInt(IntPtr recv, IntPtr sel, nuint a);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendBool(IntPtr recv, IntPtr sel, [MarshalAs(UnmanagedType.I1)] bool a);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern nuint GetNUInt(IntPtr recv, IntPtr sel);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern nint GetNInt(IntPtr recv, IntPtr sel);
     [DllImport(Lib, EntryPoint = "objc_msgSend")]

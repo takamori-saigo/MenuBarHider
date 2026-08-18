@@ -108,6 +108,17 @@ internal sealed class StatusBarController
     void UpdateToggleIcon()
     {
         var button = Button(_toggle);
+
+        // Заполненная точка — иконки видны, пустая — спрятаны.
+        var image = Symbol(_collapsed ? "circle" : "circle.fill", 9);
+        if (image != IntPtr.Zero)
+        {
+            Send(button, Sel("setImage:"), image);
+            Send(button, Sel("setTitle:"), Str(""));
+            return;
+        }
+
+        // Фолбэк для macOS 10.15 и старше: SF Symbols там нет.
         Send(button, Sel("setTitle:"), Str(_collapsed ? "○" : "●"));
     }
 
@@ -181,6 +192,21 @@ internal sealed class StatusBarController
         Send(menu, Sel("addItem:"), item);
         Release(item); // меню держит свою ссылку
         return item;
+    }
+
+    static IntPtr Symbol(string name, double pointSize)
+    {
+        if (!OperatingSystem.IsMacOSVersionAtLeast(11)) return IntPtr.Zero;
+
+        var image = Send(Cls("NSImage"), Sel("imageWithSystemSymbolName:accessibilityDescription:"), Str(name), IntPtr.Zero);
+        if (image == IntPtr.Zero) return IntPtr.Zero;
+
+        var config = SendDouble(Cls("NSImageSymbolConfiguration"), Sel("configurationWithPointSize:weight:"), pointSize, 0 /* Regular */);
+        var sized = Send(image, Sel("imageWithSymbolConfiguration:"), config);
+        if (sized != IntPtr.Zero) image = sized;
+
+        SendBool(image, Sel("setTemplate:"), true); // сама перекрашивается под светлую/тёмную строку меню
+        return image;
     }
 
     static IntPtr Button(IntPtr statusItem) => Send(statusItem, Sel("button"));
