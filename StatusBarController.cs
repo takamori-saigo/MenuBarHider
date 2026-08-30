@@ -35,6 +35,7 @@ internal sealed class StatusBarController
     IntPtr _toggleFromMenuSel;
     IntPtr _setAutoCollapseSel, _autoCollapseFiredSel;
     IntPtr _autoCollapseTimer;
+    IntPtr _toggleLoginSel;
 
     public void Start()
     {
@@ -59,6 +60,7 @@ internal sealed class StatusBarController
             if (!_collapsed) RestartAutoCollapse();
         });
         _autoCollapseFiredSel = ActionTarget.Register("autoCollapseFired:", _ => SetCollapsed(true));
+        _toggleLoginSel = ActionTarget.Register("toggleLaunchAtLogin:", _ => LaunchAtLogin.SetEnabled(!LaunchAtLogin.IsEnabled));
 
         var wasCollapsed = _settings.Collapsed;
         SetCollapsed(false);
@@ -167,6 +169,11 @@ internal sealed class StatusBarController
         var autoItem = AddItem(menu, "Автоскрытие", IntPtr.Zero);
         Send(menu, Sel("setSubmenu:forItem:"), autoMenu, autoItem);
         Release(autoMenu);
+
+        if (LaunchAtLogin.IsSupported)
+            AddItem(menu, "Запускать при входе", _toggleLoginSel, on: LaunchAtLogin.IsEnabled);
+        else
+            AddItem(menu, "Запуск при входе — только из .app", IntPtr.Zero); // без action пункт серый
 
         Send(menu, Sel("addItem:"), Send(Cls("NSMenuItem"), Sel("separatorItem")));
         AddItem(menu, "Выход", Sel("terminate:"), "q", target: NSApp);
