@@ -176,6 +176,8 @@ internal sealed class StatusBarController
             AddItem(menu, "Запуск при входе — только из .app", IntPtr.Zero); // без action пункт серый
 
         Send(menu, Sel("addItem:"), Send(Cls("NSMenuItem"), Sel("separatorItem")));
+        AddItem(menu, "Чтобы спрятать иконку: ⌘ + перетащите её левее │", IntPtr.Zero);
+        Send(menu, Sel("addItem:"), Send(Cls("NSMenuItem"), Sel("separatorItem")));
         AddItem(menu, "Выход", Sel("terminate:"), "q", target: NSApp);
 
         // Меню нужно только по правому клику, поэтому подставляем его лишь на время
