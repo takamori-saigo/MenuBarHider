@@ -38,8 +38,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+# Ad-hoc подпись, но с постоянным designated requirement (только bundle id).
+# Иначе после каждой пересборки macOS считает приложение новым и забывает
+# выданное разрешение «Универсальный доступ».
 echo "▶ Подписываю (ad-hoc)…"
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+codesign --force --deep --sign - \
+  --identifier dev.takamori.menubarhider \
+  --requirements '=designated => identifier "dev.takamori.menubarhider"' \
+  "$APP" || echo "⚠ codesign не удался — разрешения macOS могут сбрасываться после пересборки"
 
 echo "✓ Готово: $APP"
 echo "  Запуск: open \"$APP\"   (можно перетащить в /Applications)"
