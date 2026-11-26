@@ -41,6 +41,9 @@ internal static class ObjC
                                           [MarshalAs(UnmanagedType.I1)] bool repeats);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern nint GetNInt(IntPtr recv, IntPtr sel, IntPtr a);
     [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern void SendNInt(IntPtr recv, IntPtr sel, nint a, IntPtr b);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")] public static extern IntPtr SendWithNInt(IntPtr recv, IntPtr sel, nint a);
+    [DllImport(Lib, EntryPoint = "objc_msgSend")]
+    public static extern void SendPerformOnMain(IntPtr recv, IntPtr sel, IntPtr selector, IntPtr arg, [MarshalAs(UnmanagedType.I1)] bool wait);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct CGRect { public double X, Y, Width, Height; }
@@ -53,6 +56,9 @@ internal static class ObjC
     public static IntPtr Sel(string name) => sel_registerName(name);
     public static IntPtr Cls(string name) => objc_getClass(name);
     public static IntPtr Str(string s) => SendUtf8(Cls("NSString"), Sel("stringWithUTF8String:"), s);
+
+    public static string? FromNSString(IntPtr ns) =>
+        ns == IntPtr.Zero ? null : Marshal.PtrToStringUTF8(Send(ns, Sel("UTF8String")));
 
     public static IntPtr Retain(IntPtr obj) => Send(obj, Sel("retain"));
     public static void Release(IntPtr obj) => Send(obj, Sel("release"));

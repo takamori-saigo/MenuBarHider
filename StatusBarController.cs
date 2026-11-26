@@ -29,6 +29,7 @@ internal sealed class StatusBarController
     ];
 
     readonly Settings _settings = new();
+    NativeHiding? _native;
     IntPtr _toggle;
     IntPtr _separator;
     bool _collapsed;
@@ -47,6 +48,7 @@ internal sealed class StatusBarController
         Send(_toggle, Sel("setAutosaveName:"), Str("MenuBarHider.Toggle"));
         _separator = Retain(SendDouble(bar, Sel("statusItemWithLength:"), VariableLength));
         Send(_separator, Sel("setAutosaveName:"), Str("MenuBarHider.Separator"));
+        Send(Button(_separator), Sel("setTitle:"), Str("│"));
 
         var button = Button(_toggle);
         Send(button, Sel("setTarget:"), ActionTarget.Instance);
@@ -61,6 +63,16 @@ internal sealed class StatusBarController
         });
         _autoCollapseFiredSel = ActionTarget.Register("autoCollapseFired:", _ => SetCollapsed(true));
         _toggleLoginSel = ActionTarget.Register("toggleLaunchAtLogin:", _ => LaunchAtLogin.SetEnabled(!LaunchAtLogin.IsEnabled));
+
+        // macOS 27+: растягивание разделителя больше не работает, прячем через систему.
+        if (NativeHiding.IsAvailable)
+            _native = new NativeHiding(onFailed: () =>
+            {
+                NSBeep();
+                SetCollapsed(false);
+            });
+        Log.Write($"macOS {Environment.OSVersion.Version}, способ скрытия: " +
+                          (_native != null ? "MenuBarClientCore (macOS 27+)" : "растягивание разделителя"));
 
         var wasCollapsed = _settings.Collapsed;
         SetCollapsed(false);
@@ -98,9 +110,23 @@ internal sealed class StatusBarController
             return;
         }
 
+        if (_native != null)
+        {
+            // Разделитель остаётся на месте: прячет сама macOS, а он показывает границу.
+            if (collapse && !_native.Hide(SeparatorCenterX()))
+            {
+                NSBeep();
+                return;
+            }
+            if (!collapse) _native.Show();
+        }
+        else
+        {
+            SendDouble(_separator, Sel("setLength:"), collapse ? CollapsedLength : VariableLength);
+            Send(Button(_separator), Sel("setTitle:"), Str(collapse ? "" : "│"));
+        }
+
         _collapsed = collapse;
-        SendDouble(_separator, Sel("setLength:"), collapse ? CollapsedLength : VariableLength);
-        Send(Button(_separator), Sel("setTitle:"), Str(collapse ? "" : "│"));
         UpdateToggleIcon();
         _settings.Collapsed = collapse;
 
@@ -132,6 +158,13 @@ internal sealed class StatusBarController
             return false; // элемент не отображается (например, не влез из-за «чёлки»)
 
         return Frame(separatorWindow).X < Frame(toggleWindow).X;
+    }
+
+    /// <summary>Иконки правее этой точки остаются видимыми.</summary>
+    double SeparatorCenterX()
+    {
+        var frame = Frame(Send(Button(_separator), Sel("window")));
+        return frame.X + frame.Width / 2;
     }
 
     static void ScheduleOnce(double seconds, IntPtr selector) =>
